@@ -1,0 +1,59 @@
+name: Flutter Reusable Publish
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Artifact version (from release tag)'
+        required: true
+        type: string
+      repo-name:
+        description: 'Repository name for Artifactory path'
+        required: true
+        type: string
+      jfrog-repo:
+        description: 'JFrog Artifactory pub repository name'
+        required: false
+        default: 'pub-local'
+        type: string
+      flutter-version:
+        description: 'Flutter version to use'
+        required: false
+        default: 'stable'
+        type: string
+    secrets:
+      JFROG_URL:
+        required: true
+      JFROG_API_KEY:
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ inputs.flutter-version }}
+          channel: 'stable'
+
+      - name: Update pubspec version
+        run: |
+          sed -i "s/^version: .*/version: ${{ inputs.version }}/" pubspec.yaml
+
+      - name: Build package
+        run: flutter pub get
+
+      - name: Setup JFrog CLI
+        uses: jfrog/setup-jfrog-cli@v3
+        with:
+          url: ${{ secrets.JFROG_URL }}
+          access-token: ${{ secrets.JFROG_API_KEY }}
+
+      - name: Publish to JFrog Artifactory pub repo
+        run: |
+          jfrog rt upload "lib/**" "${{ inputs.jfrog-repo }}/${{ inputs.repo-name }}/${{ inputs.version }}/" --flat=false
+          jfrog rt upload "pubspec.yaml" "${{ inputs.jfrog-repo }}/${{ inputs.repo-name }}/${{ inputs.version }}/"

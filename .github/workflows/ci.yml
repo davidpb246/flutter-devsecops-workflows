@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  call-flutter-ci:
+    uses: ./.github/workflows/flutter-ci-reusable.yml
+    with:
+      flutter-version: 'stable'
+      veracode-app-name: 'sample-flutter-app'
+    secrets:
+      VERACODE_API_ID: ${{ secrets.VERACODE_API_ID }}
+      VERACODE_API_SECRET: ${{ secrets.VERACODE_API_SECRET }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
